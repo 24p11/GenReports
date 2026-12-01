@@ -4,10 +4,15 @@ import argparse
 import sys
 
 from runner import run
+from referentials_cli import download_referentials_main
 
 
 def main() -> None:
     """CLI entry point for synthetic medical-report generation."""
+    if len(sys.argv) > 1 and sys.argv[1] == "download-referentials":
+        download_referentials_main(sys.argv[2:])
+        return
+
     parser = argparse.ArgumentParser(
         prog="genreports",
         description="Génération de comptes rendus d'hospitalisation synthétiques.",

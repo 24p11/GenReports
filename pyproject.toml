@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-py-modules = ["cli", "runner"]
+py-modules = ["cli", "runner", "referentials_cli"]
 
 [tool.setuptools.packages.find]
 include = ["core*", "pipelines*"]
@@ -17,7 +17,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "anthropic>=0.49.0",
-    "GenPatientProfile>=0.1.0,<0.2.0",
+    "GenPatientProfile>=0.1.1,<0.2.0",
     "httpx>=0.28.0",
     "mistralai>=2.3.0",
     "numpy>=1.26.0",

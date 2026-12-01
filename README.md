@@ -156,6 +156,15 @@ Les transferts de fichiers et le suivi des jobs sont retentés en cas d'erreur r
 
 Les données PMSI et les référentiels CIM-10/CCAM/GHM ne sont pas versionnés dans ce dépôt. Ils doivent être placés dans les chemins indiqués par `data.input` et `data.referentials`.
 
+La dernière version publiée des référentiels profile_generation peut être téléchargée et vérifiée automatiquement depuis [Zenodo](https://doi.org/10.5281/zenodo.24686299) :
+
+    genreports download-referentials
+
+La destination est lue dans pipelines.profile_generation.data.referentials lorsque config/servers.yaml existe. Sinon, data/profile_generation/referentials est utilisé. Une autre configuration, une destination explicite ou une version figée peuvent être indiquées avec --config, --destination et --version. L'option --overwrite autorise le remplacement d'un répertoire non vide après vérification des nouvelles archives.
+
+Le record 24686300 est utilisé par défaut. L'option --zenodo-record permet d'utiliser l'identifiant, l'URL ou le DOI d'un autre dépôt Zenodo respectant la même structure d'archives.
+
+
 Les fichiers et colonnes attendus sont définis dans le [contrat de données de GenPatientProfile](https://github.com/24p11/GenPatientProfile/blob/main/docs/input-data-contract.md).
 
 Sont également exclus de Git :
