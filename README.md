@@ -7,15 +7,6 @@ Application de génération de comptes rendus d'hospitalisation synthétiques à
 
 ## Rôle du projet
 
-La chaîne est répartie entre deux projets :
-
-```text
-GenPatientProfile                         GenReports
-données + référentiels                    clients LLM
-        ↓                                      ↓
-profils → scénarios → prompts  ───────→  comptes rendus → Parquet
-```
-
 GenReports :
 
 - appelle GenPatientProfile pour construire les scénarios et les prompts ;
@@ -25,6 +16,56 @@ GenReports :
 - rassemble les résultats dans des fichiers Parquet.
 
 GenReports n'est pas publié sur PyPI. Il s'utilise depuis ce dépôt.
+
+## Architecture générale
+
+GenReports orchestre la génération des comptes rendus à partir des scénarios produits par GenPatientProfile. Il utilise le package GenPatientProfile publié sur PyPI et peut récupérer les référentiels versionnés depuis Zenodo.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {
+  "background": "#ffffff",
+  "primaryColor": "#ffffff",
+  "primaryTextColor": "#111827",
+  "primaryBorderColor": "#6b7280",
+  "lineColor": "#4b5563",
+  "edgeLabelBackground": "#ffffff"
+}}}%%
+flowchart TD
+    Z["Zenodo<br/>Référentiels versionnés"]
+    P["PyPI<br/>Package GenPatientProfile"]
+
+    INPUT1["Données PMSI et profils sources<br/>CSV ou Parquet"]
+    INPUT2["Scénarios cliniques existants<br/>Parquet"]
+    OUTPUT1["Profils et scénarios enrichis<br/>Parquet"]
+    OUTPUT2["Comptes rendus synthétiques<br/>et formulations JSON"]
+
+    GPP["GenPatientProfile"]
+    GR["GenReports"]
+    LLM["Mistral API<br/>Génération directe ou batch"]
+
+    GPP -->|"release"| P
+    P -->|"dépendance Python"| GR
+
+    Z -->|"téléchargement des référentiels"| GPP
+    Z -->|"téléchargement des référentiels"| GR
+
+    INPUT1 --> GPP
+    GPP --> OUTPUT1
+    OUTPUT1 --> GR
+    INPUT2 --> GR
+
+    GR -->|"construction des prompts<br/>avec GenPatientProfile"| LLM
+    LLM -->|"réponses générées"| GR
+    GR --> OUTPUT2
+
+    classDef standard fill:#ffffff,stroke:#6b7280,stroke-width:1.5px,color:#111827;
+    classDef patientProfile fill:#dbeafe,stroke:#2563eb,stroke-width:3px,color:#172554;
+    classDef reports fill:#dcfce7,stroke:#16a34a,stroke-width:3px,color:#052e16;
+
+    class Z,P,INPUT1,INPUT2,OUTPUT1,OUTPUT2,LLM standard;
+    class GPP patientProfile;
+    class GR reports;
+```
 
 ## Installation
 
