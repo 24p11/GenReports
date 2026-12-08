@@ -169,6 +169,29 @@ uv run genreports pmsi_sampling --client mistral --n-sejours 500 \
 
 La commande accepte également `--ghm5` pour filtrer les GHM et `--batch-size` pour régler la taille des écritures intermédiaires en mode direct.
 
+## Notebook de test des prompts
+
+Le [notebook de génération](generation/notebook_test_prompts.ipynb) prépare un petit
+échantillon fixe, permet de modifier les prompts système et utilisateur, puis compare
+les comptes rendus de plusieurs variantes sur les mêmes patients. Il utilise les
+référentiels Zenodo **2026.1** et les batchs Mistral en une ou deux étapes.
+
+```bash
+uv sync --group notebook --locked
+uv run --group notebook jupyter lab generation/notebook_test_prompts.ipynb
+```
+
+Renseigner le chemin du Parquet préparé (`racine` et `agean` complets) dans la première
+section. Les deux CSV PMSI complémentaires et les référentiels doivent être installés.
+Les appels API sont désactivés par défaut ; aucune clé n'est requise pour préparer
+l'échantillon et afficher les prompts. Une clé `MISTRAL_API_KEY` est nécessaire pour
+les générations réelles.
+
+Les scénarios, variantes et runs sont enregistrés dans `reports/prompt_experiments/`
+(ignoré par Git). Chaque run conserve les requêtes exactes, le jeu de prompts, les
+réponses, les compteurs de tokens et les erreurs. Reprendre la même expérience ne
+régénère pas les patients et n'écrase pas les prompts modifiés.
+
 ## Modes de génération
 
 | Mode | Workflow | Client | Jeux de prompts compatibles |
