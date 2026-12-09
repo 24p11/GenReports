@@ -55,6 +55,8 @@ def prepare_experiment(
     seed: int = 42,
     prompt_set: str = "old",
     expected_referentials_version: str = "2026.1",
+    code_cards_bundle: Path | None = None,
+    code_card_resolutions: Path | None = None,
 ) -> pl.DataFrame:
     """Create or reload a frozen sample. Changed inputs require a new directory."""
     directory, source, referentials = map(Path, (directory, source, referentials))
@@ -70,6 +72,52 @@ def prepare_experiment(
         raise ValueError(
             f"Référentiels Zenodo attendus : {expected_referentials_version}, trouvés : {ref_version}."
         )
+    card_config = {}
+    card_identity = {}
+    if code_card_resolutions is not None and code_cards_bundle is None:
+        raise ValueError("code_cards_bundle est requis avec code_card_resolutions.")
+    if code_cards_bundle is not None:
+        from genpatientprofile.sites.aphp.code_cards import CodeCardsRegistry
+
+        if not hasattr(CodeCardsRegistry, "resolve"):
+            raise RuntimeError(
+                "Les nouvelles fiches nécessitent GenPatientProfile >= 0.1.2. Voir docs/code-cards.md."
+            )
+        bundle = Path(code_cards_bundle)
+        resolution_path = (
+            Path(code_card_resolutions)
+            if code_card_resolutions
+            else bundle / "code_card_resolutions.json"
+        )
+        exact, categories = (
+            bundle / "cards_library",
+            bundle / "cards_library_categories",
+        )
+        registry = CodeCardsRegistry.from_dirs(
+            exact, categories, resolutions_path=resolution_path
+        )
+        if registry.resolution_table is None:
+            raise ValueError(
+                "Un export officiel du résolveur est requis pour un autre jeu de fiches."
+            )
+        card_config = {
+            "cards_library": str(exact),
+            "cards_library_categories": str(categories),
+            "code_card_resolutions": str(resolution_path),
+        }
+        digest = hashlib.sha256()
+        for path in sorted(p for p in bundle.rglob("*") if p.is_file()):
+            digest.update(path.relative_to(bundle).as_posix().encode())
+            digest.update(file_hash(path).encode())
+        card_identity = {
+            "code_cards": {
+                "bundle": str(bundle.resolve()),
+                "version": registry.version,
+                "sha256": digest.hexdigest(),
+                "resolutions": str(resolution_path.resolve()),
+                "resolutions_sha256": file_hash(resolution_path),
+            }
+        }
     inputs = {
         "profiles": source,
         "secondary_icd": loader._resolve_pmsi_file(source.parent, "secondary_icd"),
@@ -85,6 +133,7 @@ def prepare_experiment(
             key: {"path": str(path.resolve()), "sha256": file_hash(path)}
             for key, path in inputs.items()
         },
+        **card_identity,
         "referentials": ref_version,
         "referentials_sha256": ref_digest.hexdigest(),
         "n": n,
@@ -120,7 +169,11 @@ def prepare_experiment(
         (reference_dir / "user_suffix.txt").write_text("", encoding="utf-8")
         pipeline = APHPPipeline(
             config={
-                "data": {"input": str(source.parent), "referentials": str(referentials)}
+                "data": {
+                    "input": str(source.parent),
+                    "referentials": str(referentials),
+                    **card_config,
+                }
             },
             prompt_dir=reference_dir,
         )

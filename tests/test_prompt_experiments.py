@@ -219,10 +219,17 @@ def test_report_display(text, expected):
     assert report_text(text) == expected
 
 
+@pytest.mark.parametrize("custom_cards", [False, True])
 def test_prepare_selects_explicit_source_and_reuses_frozen_patients(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, custom_cards
 ):
     from pipelines.profile_generation import experiments as lab
+    from genpatientprofile.sites.aphp.code_cards import CodeCardsRegistry
+
+    if custom_cards and not hasattr(CodeCardsRegistry, "resolve"):
+        pytest.skip(
+            "Integration des nouvelles fiches : GenPatientProfile >= 0.1.2 requis"
+        )
 
     inputs = tmp_path / "inputs"
     inputs.mkdir()
@@ -246,10 +253,57 @@ def test_prepare_selects_explicit_source_and_reuses_frozen_patients(
     refs.mkdir()
     (refs / "VERSION").write_text("version=2026.1\nrecord=24686300\n")
     calls = []
+    options = {}
+    if custom_cards:
+        bundle = tmp_path / "bundle"
+        exact = bundle / "cards_library"
+        categories = bundle / "cards_library_categories"
+        exact.mkdir(parents=True)
+        categories.mkdir()
+        (exact / "index.csv").write_text(
+            "code,fichier,classe_generation\nI64,I64.md,emissible\n"
+        )
+        (exact / "I64.md").write_text("Fiche I64")
+        (categories / "index.csv").write_text("code,fichier\n")
+        (bundle / "codes.csv").write_text("code,code_atih\nI64,I64\n")
+        resolution_file = tmp_path / "resolutions.json"
+        resolution_file.write_text(
+            json.dumps(
+                {
+                    "format_version": 1,
+                    "library_version": "test",
+                    "aliases": {},
+                    "resolutions": {
+                        "I64": {
+                            "code": "I64",
+                            "statut": "fiche",
+                            "codable_mco": True,
+                            "fiche": "I64.md",
+                        }
+                    },
+                    "bundle_sha256": {
+                        name: lab.file_hash(bundle / name)
+                        for name in (
+                            "codes.csv",
+                            "cards_library/index.csv",
+                            "cards_library_categories/index.csv",
+                        )
+                    },
+                }
+            )
+        )
+        options = {
+            "code_cards_bundle": bundle,
+            "code_card_resolutions": resolution_file,
+        }
 
     class ClinicalPipeline:
         def __init__(self, **kwargs):
-            pass
+            if custom_cards:
+                assert kwargs["config"]["data"]["code_card_resolutions"] == str(
+                    resolution_file
+                )
+                assert kwargs["config"]["data"]["cards_library"] == str(exact)
 
         def check_data(self):
             pass
@@ -270,20 +324,30 @@ def test_prepare_selects_explicit_source_and_reuses_frozen_patients(
 
     monkeypatch.setattr(lab, "APHPPipeline", ClinicalPipeline)
     directory = tmp_path / "experiment"
-    first = lab.prepare_experiment(directory, source, refs, n=1, seed=7)
-    second = lab.prepare_experiment(directory, source, refs, n=1, seed=7)
+    first = lab.prepare_experiment(directory, source, refs, n=1, seed=7, **options)
+    second = lab.prepare_experiment(directory, source, refs, n=1, seed=7, **options)
     assert first.equals(second)
     assert calls == [7]
     assert first["source_row_id"].to_list() == [0]
     with pytest.raises(ValueError, match="paramètres ou les données"):
-        lab.prepare_experiment(directory, source, refs, n=1, seed=8)
+        lab.prepare_experiment(directory, source, refs, n=1, seed=8, **options)
     assert calls == [7]
+    if custom_cards:
+        identity = json.loads((directory / "experiment.json").read_text())["identity"]
+        assert identity["code_cards"]["version"] == "test"
+        assert identity["code_cards"]["resolutions_sha256"] == lab.file_hash(
+            resolution_file
+        )
+        (exact / "I64.md").write_text("Fiche modifiée")
+        with pytest.raises(ValueError, match="paramètres ou les données"):
+            lab.prepare_experiment(directory, source, refs, n=1, seed=7, **options)
+        (exact / "I64.md").write_text("Fiche I64")
     baseline_file = directory / "baseline.parquet"
     first.with_columns(pl.lit("tampered").alias("user_prompt")).write_parquet(
         baseline_file
     )
     with pytest.raises(ValueError, match="Fichier figé modifié"):
-        lab.prepare_experiment(directory, source, refs, n=1, seed=7)
+        lab.prepare_experiment(directory, source, refs, n=1, seed=7, **options)
 
 
 def test_prepare_refuses_different_referential_release(tmp_path):
@@ -295,4 +359,19 @@ def test_prepare_refuses_different_referential_release(tmp_path):
     with pytest.raises(ValueError, match="Référentiels Zenodo attendus"):
         prepare_experiment(
             tmp_path / "experiment", tmp_path / "not-needed.parquet", refs
+        )
+
+
+def test_custom_resolutions_need_a_bundle(tmp_path):
+    refs = tmp_path / "refs"
+    refs.mkdir()
+    (refs / "VERSION").write_text("version=2026.1\n")
+    from pipelines.profile_generation.experiments import prepare_experiment
+
+    with pytest.raises(ValueError, match="code_cards_bundle est requis"):
+        prepare_experiment(
+            tmp_path / "exp",
+            tmp_path / "source",
+            refs,
+            code_card_resolutions=tmp_path / "export.json",
         )
