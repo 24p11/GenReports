@@ -491,7 +491,7 @@ wheels = [
 
 [[package]]
 name = "genpatientprofile"
-version = "0.1.1"
+version = "0.1.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
@@ -499,9 +499,9 @@ dependencies = [
     { name = "pyyaml" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/da/3c/c756b8873daaa908efc695bc5d59565f0ccfa242fff5f5c58bf681f645aa/genpatientprofile-0.1.1.tar.gz", hash = "sha256:b649b63ec0de1d3786f980ec53eb2417b3312712d1f7f31d8226571d69d79c4e", size = 100450, upload-time = "2026-12-01T16:34:44.67Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3e/3c/6fa12752b8408a1d2672a7db25100ee44e3af2b10531ae7b303f2ab9256c/genpatientprofile-0.1.2.tar.gz", hash = "sha256:4478c3b593ac06516f63ebfcc6a8032922dd84f188636c1306b47b82c50a9e2b", size = 103703, upload-time = "2026-12-09T08:54:27.909Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/14/46/97dca2c6246ab172df7d7a34e4c628dffb2bad8ac2f72655a3c18ef16f7e/genpatientprofile-0.1.1-py3-none-any.whl", hash = "sha256:42787daa2b1fa904722b743215ccb75ade8ab8781d4c63470cd48c2c645da10d", size = 377572, upload-time = "2026-12-01T16:34:43.34Z" },
+    { url = "https://files.pythonhosted.org/packages/84/b9/0509583844d29cd1cc54a55bdca9548adddde90fc5b94da60a1600bc3276/genpatientprofile-0.1.2-py3-none-any.whl", hash = "sha256:8283a910f2d16523defff0aacbd3bb4a82c736ecadd64502633b618b7b3feceb", size = 380135, upload-time = "2026-12-09T08:54:26.391Z" },
 ]
 
 [[package]]
